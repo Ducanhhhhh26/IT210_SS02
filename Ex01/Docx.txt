@@ -1,0 +1,10 @@
+Bài 1:
+1. Lỗi trong MyWebAppInitializer.java
+Giải thích: Cấu hình getServletMappings() quy định pattern của URL sẽ được giao cho DispatcherServlet xử lý. Khi đặt là /api/*, web container (Tomcat) sẽ chỉ chuyển hướng các request bắt đầu bằng /api/ (ví dụ: /api/users, /api/welcome) vào Spring MVC.
+Hậu quả: Request đến /welcome không khớp với pattern /api/*. Tomcat cố gắng tìm một tài nguyên tĩnh mang tên này nhưng không thấy, dẫn đến trả về lỗi HTTP 404 Not Found. DispatcherServlet hoàn toàn không nhận được request này.
+2. Lỗi trong WebConfig.java
+Hậu quả: Annotation @ComponentScan chỉ định cho Spring biết cần quét package nào để tìm và khởi tạo các Spring Bean (như @Controller, @Service, @Repository).
+Chi tiết: Việc đặt basePackages = "com.demo.service" khiến Spring chỉ tìm kiếm trong package service. WelcomeController lại nằm trong package com.demo.controller. Do nằm ngoài phạm vi quét, Spring bỏ qua file này, không khởi tạo Bean và không đăng ký được ánh xạ URL @GetMapping("/welcome").
+3. Tổng hợp: Nếu chỉ sửa lỗi 1 mà không sửa lỗi 2
+Ứng dụng vẫn sẽ không hoạt động và tiếp tục trả về lỗi HTTP 404.
+Tại sao: Khi sửa lỗi 1 (đổi thành /), DispatcherServlet đã đón được request /welcome từ Tomcat. Tuy nhiên, luồng xử lý đi đến HandlerMapping để nhờ vả tìm controller tương ứng thì bị thất bại. Do lỗi 2 chưa sửa, WelcomeController chưa được nạp vào Spring Container. DispatcherServlet không tìm thấy bất kỳ handler nào khớp với đường dẫn /welcome nên sẽ tiếp tục ném ra lỗi 404.
